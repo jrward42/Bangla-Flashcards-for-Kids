@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Cholo Bangladesh! — Bengali Flashcards for Little Explorers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+Bengali:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Confetti canvas for celebrations -->
+    <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+    <!-- Floating XP toast layer -->
+    <div id="xp-float-layer" class="xp-float-layer" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- SCREEN 1: PROFILE PICKER (Pre-literate visual avatar selection) -->
+    <section id="screen-profiles" class="screen screen--active" aria-label="Choose your profile">
+      <header class="welcome-header">
+        <div class="brand-badge">
+          <span class="brand-plane" aria-hidden="true">✈️</span>
+          <div>
+            <h1 class="brand-title">Cholo Bangladesh!</h1>
+            <p class="brand-subtitle">চলো বাংলাদেশ — Tap your picture to play</p>
+          </div>
+        </div>
+        <button id="btn-parent-from-welcome" class="btn-grownup" type="button" aria-label="Parent Corner (Hold to open)">
+          <span class="btn-grownup__icon" aria-hidden="true">🔒</span>
+          <span class="btn-grownup__label">Grown-Ups</span>
+          <span class="hold-ring" aria-hidden="true"></span>
+        </button>
+      </header>
+
+      <main class="profiles-stage">
+        <div id="profiles-grid" class="profiles-grid" role="list">
+          <!-- Profile cards injected by JS -->
+        </div>
+      </main>
+
+      <footer class="welcome-footer">
+        <p class="welcome-hint">Tip for grown-ups: Hold <strong>Grown-Ups</strong> for 1 second to add profiles, view progress, or record your own voice!</p>
+      </footer>
+    </section>
+
+    <!-- SCREEN 2: KID HOME / CATEGORY MAP -->
+    <section id="screen-home" class="screen" aria-label="Choose a topic to learn">
+      <header class="kid-topbar">
+        <button id="btn-switch-profile" class="profile-pill" type="button" aria-label="Switch child profile">
+          <span id="active-avatar-slot" class="profile-pill__avatar"></span>
+          <span id="active-name-label" class="profile-pill__name">Explorer</span>
+          <span class="profile-pill__switch" aria-hidden="true">🔄</span>
+        </button>
+
+        <div class="kid-topbar__actions">
+          <button id="btn-open-passport" class="star-counter-btn" type="button" aria-label="Open Trip Passport">
+            <span id="home-level-icon" class="star-counter-btn__icon" aria-hidden="true">🎒</span>
+            <span class="xp-pill-group">
+              <span class="xp-pill-top">
+                <strong id="home-level-label">Lv 1</strong> • ⚡ <strong id="home-xp-count">0</strong> XP • ⭐ <strong id="home-star-count">0</strong>
+              </span>
+              <span class="xp-mini-track" aria-hidden="true">
+                <span id="home-xp-fill" class="xp-mini-fill"></span>
+              </span>
+            </span>
+          </button>
+
+          <button id="btn-parent-from-home" class="btn-grownup btn-grownup--compact" type="button" aria-label="Parent Corner (Hold to open)">
+            <span class="btn-grownup__icon" aria-hidden="true">🔒</span>
+            <span class="btn-grownup__label">Grown-Ups</span>
+            <span class="hold-ring" aria-hidden="true"></span>
+          </button>
+        </div>
+      </header>
+
+      <main class="home-main">
+        <!-- Daily XP Goal visual meter for kids -->
+        <div id="home-daily-goal" class="daily-goal-banner" aria-label="Today's XP goal progress">
+          <div class="daily-goal-banner__top">
+            <span id="home-daily-goal-icon" class="daily-goal-banner__icon" aria-hidden="true">🎯</span>
+            <span id="home-daily-goal-text" class="daily-goal-banner__text">Today's Goal: 0 / 100 XP</span>
+            <span id="home-daily-goal-badge" class="daily-goal-banner__badge">Keep going!</span>
+          </div>
+          <div class="daily-goal-track">
+            <div id="home-daily-goal-fill" class="daily-goal-fill"></div>
+          </div>
+        </div>
+
+        <!-- Big visual mode selector: Explore Cards vs Listen & Find Game -->
+        <div class="mode-switcher" role="tablist" aria-label="Activity mode">
+          <button id="mode-btn-explore" class="mode-tab mode-tab--active" role="tab" aria-selected="true" type="button">
+            <span class="mode-tab__icon" aria-hidden="true">🃏</span>
+            <span class="mode-tab__text">Learn Cards</span>
+          </button>
+          <button id="mode-btn-quiz" class="mode-tab" role="tab" aria-selected="false" type="button">
+            <span class="mode-tab__icon" aria-hidden="true">🎧</span>
+            <span class="mode-tab__text">Listen &amp; Find</span>
+          </button>
+        </div>
+
+        <div id="categories-grid" class="categories-grid">
+          <!-- Category tiles injected by JS -->
+        </div>
+      </main>
+    </section>
+
+    <!-- SCREEN 3: EXPLORE FLASHCARDS MODE -->
+    <section id="screen-explore" class="screen" aria-label="Flashcards">
+      <header class="activity-topbar">
+        <button id="btn-explore-back" class="btn-circle btn-circle--back" type="button" aria-label="Back to topics">
+          <span aria-hidden="true">🏠</span>
+        </button>
+
+        <div class="activity-progress">
+          <div id="explore-category-badge" class="category-chip">Family</div>
+          <div id="explore-dots" class="progress-dots" aria-label="Card progress"></div>
+        </div>
+
+        <button id="btn-toggle-parent-text" class="btn-circle btn-circle--subtle" type="button" aria-label="Toggle word labels for grown-ups" title="Show/hide text labels">
+          <span aria-hidden="true">Aa</span>
+        </button>
+      </header>
+
+      <main class="flashcard-stage">
+        <button id="btn-card-prev" class="nav-arrow nav-arrow--prev" type="button" aria-label="Previous card">
+          <span aria-hidden="true">◀</span>
+        </button>
+
+        <div id="flashcard" class="flashcard" role="region" aria-live="polite">
+          <div id="flashcard-visual-area" class="flashcard__visual" tabindex="0" role="button" aria-label="Tap to hear Bengali word">
+            <div id="flashcard-familiarity" class="familiarity-badge familiarity-badge--new">✨ NEW! +30 XP</div>
+            <div id="flashcard-svg" class="flashcard__svg"></div>
+            <div id="flashcard-hidden-cover" class="picture-hidden-cover" hidden>
+              <div class="picture-hidden-cover__icon" aria-hidden="true">🎧</div>
+              <div class="picture-hidden-cover__title">Listen &amp; remember!</div>
+              <button id="btn-show-picture" class="btn-show-picture" type="button">
+                <span aria-hidden="true">👁️</span> Show Picture <small id="show-picture-xp-hint">(fewer XP)</small>
+              </button>
+            </div>
+            <div class="tap-sound-ripple" aria-hidden="true">🔊</div>
+          </div>
+
+          <div class="flashcard__controls">
+            <button id="btn-speak-normal" class="btn-audio btn-audio--primary" type="button" aria-label="Hear Bengali word">
+              <span class="btn-audio__icon" aria-hidden="true">🔊</span>
+              <span class="btn-audio__label">Listen</span>
+            </button>
+            <button id="btn-speak-slow" class="btn-audio btn-audio--slow" type="button" aria-label="Hear slowly">
+              <span class="btn-audio__icon" aria-hidden="true">🐢</span>
+              <span class="btn-audio__label">Slow</span>
+            </button>
+          </div>
+
+          <!-- Knowledge check: required on repeat words before advancing -->
+          <div id="flashcard-knowledge-box" class="knowledge-check-box" role="group" aria-label="Did you know this word?">
+            <div id="flashcard-gate-hint" class="flashcard-gate-hint" aria-live="polite">🔊 Listen to the word...</div>
+            <div class="knowledge-check-btns">
+              <button id="btn-knew-yes" class="btn-knowledge btn-knowledge--yes" type="button">
+                <span class="btn-knowledge__icon" aria-hidden="true">⭐</span>
+                <span class="btn-knowledge__label">I knew it!</span>
+              </button>
+              <button id="btn-knew-no" class="btn-knowledge btn-knowledge--no" type="button">
+                <span class="btn-knowledge__icon" aria-hidden="true">🌱</span>
+                <span class="btn-knowledge__label">Still learning</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="flashcard-parent-bar" class="flashcard__parent-bar">
+            <div class="word-labels">
+              <span id="word-bengali" class="word-labels__bn" lang="bn">আম্মা</span>
+              <span id="word-phonetic" class="word-labels__phonetic">Am-ma</span>
+              <span id="word-english" class="word-labels__en">Mom</span>
+            </div>
+            <p id="word-tip" class="word-tip"></p>
+          </div>
+        </div>
+
+        <button id="btn-card-next" class="nav-arrow nav-arrow--next" type="button" aria-label="Next card">
+          <span aria-hidden="true">▶</span>
+        </button>
+      </main>
+    </section>
+
+    <!-- SCREEN 4: LISTEN & FIND QUIZ MODE (Pre-literate audio comprehension game) -->
+    <section id="screen-quiz" class="screen" aria-label="Listen and Find Game">
+      <header class="activity-topbar">
+        <button id="btn-quiz-back" class="btn-circle btn-circle--back" type="button" aria-label="Back to topics">
+          <span aria-hidden="true">🏠</span>
+        </button>
+
+        <div class="activity-progress">
+          <div id="quiz-category-badge" class="category-chip">Listen &amp; Find</div>
+          <div id="quiz-dots" class="progress-dots" aria-label="Game rounds"></div>
+        </div>
+
+        <div class="quiz-score-pill">⚡ <span id="quiz-round-xp">0</span> XP • ⭐ <span id="quiz-round-stars">0</span></div>
+      </header>
+
+      <main class="quiz-stage">
+        <div class="quiz-prompt-bar">
+          <button id="btn-quiz-replay" class="btn-big-speaker" type="button" aria-label="Hear the word again">
+            <span class="btn-big-speaker__icon" aria-hidden="true">🔊</span>
+            <span class="btn-big-speaker__waves" aria-hidden="true"></span>
+          </button>
+          <button id="btn-quiz-slow" class="btn-circle btn-circle--turtle" type="button" aria-label="Hear slowly">
+            <span aria-hidden="true">🐢</span>
+          </button>
+          <div id="quiz-parent-hint" class="quiz-parent-hint"></div>
+        </div>
+
+        <div id="quiz-choices" class="quiz-choices">
+          <!-- 3 big illustrated cards injected by JS -->
+        </div>
+
+        <div id="quiz-feedback" class="quiz-feedback" aria-live="polite"></div>
+      </main>
+    </section>
+
+    <!-- SCREEN 5: TRIP PASSPORT (Visual stickers & progress for kids) -->
+    <section id="screen-passport" class="screen" aria-label="My Bangladesh Trip Passport">
+      <header class="activity-topbar">
+        <button id="btn-passport-back" class="btn-circle btn-circle--back" type="button" aria-label="Back to topics">
+          <span aria-hidden="true">🏠</span>
+        </button>
+        <h2 class="passport-heading">🇧🇩 My Bangladesh Passport</h2>
+        <div class="quiz-score-pill">⭐ <span id="passport-total-stars">0</span></div>
+      </header>
+
+      <main class="passport-stage">
+        <div class="passport-book">
+          <div class="passport-id-card">
+            <div id="passport-avatar" class="passport-id-card__avatar"></div>
+            <div class="passport-id-card__info">
+              <div id="passport-child-name" class="passport-id-card__name">Explorer</div>
+              <div id="passport-rank-badge" class="passport-rank-badge">🎒 Level 1 • Packing Bags • ⚡ 0 XP</div>
+              <div class="passport-xp-track">
+                <div id="passport-xp-fill" class="passport-xp-fill"></div>
+              </div>
+              <div id="passport-xp-next" class="passport-xp-next">100 XP to next level!</div>
+              <div id="passport-summary-stats" class="passport-id-card__stats">0 / 42 words learned</div>
+              <div class="passport-progress-track">
+                <div id="passport-progress-fill" class="passport-progress-fill"></div>
+              </div>
+            </div>
+          </div>
+
+          <h3 class="passport-section-title">🌟 My Sticker Album</h3>
+          <p class="sticker-album-hint">Pick your favorite sticker theme! Meet your <strong>Daily Goal</strong> for Common stickers, <strong>Level Up</strong> for Rare stickers, and collect all 6 for the <strong>Extra Special Crown Sticker</strong>!</p>
+
+          <div id="sticker-theme-picker" class="sticker-theme-picker" role="radiogroup" aria-label="Choose reward sticker theme">
+            <!-- Theme buttons injected by JS -->
+          </div>
+
+          <div id="sticker-special-slot" class="sticker-special-slot">
+            <!-- Extra special set completion sticker injected by JS -->
+          </div>
+
+          <div id="sticker-album-grid" class="sticker-album-grid">
+            <!-- 6 collectible stickers (4 common + 2 rare) injected by JS -->
+          </div>
+
+          <h3 class="passport-section-title" style="margin-top:26px">🛂 Trip Stamps</h3>
+          <div id="passport-stamps-grid" class="passport-stamps-grid">
+            <!-- Stamps injected by JS -->
+          </div>
+        </div>
+      </main>
+    </section>
+
+    <!-- DIALOG: QUIZ CELEBRATION -->
+    <dialog id="dialog-celebration" class="modal modal--celebration" aria-labelledby="celebration-title">
+      <div class="celebration-content">
+        <div class="celebration-trophy" aria-hidden="true">🏆</div>
+        <h2 id="celebration-title" class="celebration-title">Shabash! Great Job!</h2>
+        <p id="celebration-subtitle" class="celebration-subtitle">সাবাশ! You earned 5 stars!</p>
+        <div id="celebration-xp-badge" class="celebration-xp-badge">⚡ +0 XP</div>
+        <div id="celebration-levelup" class="celebration-levelup" hidden></div>
+        <div id="celebration-stars" class="celebration-stars" aria-hidden="true">⭐⭐⭐⭐⭐</div>
+        <div class="celebration-actions">
+          <button id="btn-celebration-again" class="btn-primary-big" type="button">🔄 Play Again</button>
+          <button id="btn-celebration-home" class="btn-secondary-big" type="button">🏠 Topics</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- DIALOG: STICKER REWARD REVEAL -->
+    <dialog id="dialog-sticker-reveal" class="modal modal--celebration" aria-labelledby="sticker-reveal-title">
+      <div id="sticker-reveal-card" class="celebration-content sticker-reveal-content">
+        <div id="sticker-reveal-rarity" class="sticker-rarity-pill">🌟 Common Daily Sticker</div>
+        <div id="sticker-reveal-art" class="sticker-reveal-art"></div>
+        <h2 id="sticker-reveal-title" class="celebration-title">New Sticker!</h2>
+        <p id="sticker-reveal-subtitle" class="celebration-subtitle">You earned a sticker!</p>
+        <div class="celebration-actions">
+          <button id="btn-sticker-reveal-ok" class="btn-primary-big" type="button">🌟 Put in Album!</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- DIALOG: PARENT CORNER -->
+    <dialog id="dialog-parent" class="modal modal--parent" aria-labelledby="parent-modal-title">
+      <div class="parent-modal">
+        <header class="parent-modal__header">
+          <div>
+            <h2 id="parent-modal-title">Grown-Up Corner</h2>
+            <p class="parent-modal__sub">Track progress, manage child profiles &amp; record family voices</p>
+          </div>
+          <button id="btn-close-parent" class="btn-close" type="button" aria-label="Close Grown-Up Corner">✕</button>
+        </header>
+
+        <nav class="parent-tabs" role="tablist">
+          <button class="parent-tab parent-tab--active" data-tab="progress" role="tab" aria-selected="true" type="button">📊 Progress Log</button>
+          <button class="parent-tab" data-tab="profiles" role="tab" aria-selected="false" type="button">👧 Profiles</button>
+          <button class="parent-tab" data-tab="words" role="tab" aria-selected="false" type="button">📚 Manage Words</button>
+          <button class="parent-tab" data-tab="voices" role="tab" aria-selected="false" type="button">🎙️ Voice Studio</button>
+          <button class="parent-tab" data-tab="settings" role="tab" aria-selected="false" type="button">⚙️ Settings &amp; Backup</button>
+        </nav>
+
+        <div class="parent-modal__body">
+          <!-- TAB 1: PROGRESS LOG -->
+          <div id="parent-tab-progress" class="parent-panel parent-panel--active">
+            <div class="parent-row">
+              <label for="progress-profile-select" class="parent-label">Viewing progress for:</label>
+              <select id="progress-profile-select" class="parent-select"></select>
+            </div>
+            <div id="progress-overview-cards" class="stats-grid"></div>
+
+            <!-- Daily XP Goal Setter + XP Calculation Guide -->
+            <section class="daily-goal-card" aria-labelledby="daily-goal-heading">
+              <div class="daily-goal-card__header">
+                <div>
+                  <h3 id="daily-goal-heading" class="parent-h3" style="margin:0">🎯 Daily XP Goal</h3>
+                  <p id="parent-daily-goal-status" class="setting-hint" style="margin:2px 0 0">Today: 0 / 100 XP (0%)</p>
+                </div>
+                <div class="goal-input-group">
+                  <input id="input-daily-xp-goal" class="parent-input goal-number-input" type="number" min="10" max="2000" step="10" aria-label="Daily XP goal">
+                  <span class="goal-unit">XP/day</span>
+                  <button id="btn-save-daily-goal" class="btn-small-primary" type="button">Save Goal</button>
+                </div>
+              </div>
+
+              <div class="goal-presets" role="group" aria-label="Quick daily goal presets">
+                <button type="button" class="goal-preset-btn" data-goal="50">🌱 Light — 50 XP (~3 min)</button>
+                <button type="button" class="goal-preset-btn" data-goal="100">✈️ Recommended — 100 XP (~5 min)</button>
+                <button type="button" class="goal-preset-btn" data-goal="200">🐯 Trip Ready — 200 XP (~10 min)</button>
+              </div>
+              <p id="daily-goal-saved-msg" class="setting-hint" aria-live="polite"></p>
+
+              <details class="xp-guide" open>
+                <summary class="xp-guide__summary">📘 XP Calculation Guide (How points are earned)</summary>
+                <div class="xp-guide__body">
+                  <p class="xp-guide__intro">New words earn <strong>3× to 5× more XP</strong> than familiar words to encourage discovering fresh Bangladeshi vocabulary before the trip.</p>
+                  <table class="xp-guide-table">
+                    <thead>
+                      <tr>
+                        <th>Word Status</th>
+                        <th>View Card</th>
+                        <th>Mark "I know it!"</th>
+                        <th>Listen &amp; Find Quiz</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><span class="guide-pill guide-pill--new">✨ NEW!</span> <small>(unseen / &lt;2 views)</small></td>
+                        <td><strong>+15 XP</strong></td>
+                        <td><strong>+30 XP</strong></td>
+                        <td><strong>+40 XP</strong></td>
+                      </tr>
+                      <tr>
+                        <td><span class="guide-pill guide-pill--learning">🌱 Learning</span> <small>(2+ views, not mastered)</small></td>
+                        <td><strong>+8 XP</strong></td>
+                        <td><strong>+20 XP</strong> <small>(+10 XP w/ picture)</small></td>
+                        <td><strong>+25 XP</strong></td>
+                      </tr>
+                      <tr>
+                        <td><span class="guide-pill guide-pill--familiar">⭐ Familiar</span> <small>(already learned)</small></td>
+                        <td><strong>+3 XP</strong></td>
+                        <td><strong>+10 XP</strong> <small>(+4 XP w/ picture)</small></td>
+                        <td><strong>+10 XP</strong></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <div class="xp-guide-examples">
+                    <strong>Quick Goal Planning Examples:</strong>
+                    <ul>
+                      <li><strong>50 XP (~3 min):</strong> View 2 new cards (+30) and mark 1 learned (+30) = <em>60 XP</em>.</li>
+                      <li><strong>100 XP (~5 min):</strong> View 3 new cards (+45) + find 2 new words in Listen &amp; Find (+80) = <em>125 XP</em>.</li>
+                      <li><strong>200 XP (~10 min):</strong> Explore a new 6-word topic (+90) + play a 5-round quiz of learning/new words (+125–200) = <em>215+ XP</em>.</li>
+                    </ul>
+                  </div>
+                </div>
+              </details>
+            </section>
+
+            <h3 class="parent-h3">Category Mastery</h3>
+            <div id="progress-category-bars" class="category-bars"></div>
+            <h3 class="parent-h3">Recent Practice Sessions</h3>
+            <div id="progress-session-log" class="session-log"></div>
+          </div>
+
+          <!-- TAB 2: PROFILES -->
+          <div id="parent-tab-profiles" class="parent-panel">
+            <div class="parent-section-header">
+              <h3 class="parent-h3">Child Profiles</h3>
+              <button id="btn-open-add-profile" class="btn-small-primary" type="button">+ Add Child</button>
+            </div>
+            <div id="parent-profiles-list" class="parent-profiles-list"></div>
+          </div>
+
+          <!-- TAB 2B: MANAGE WORDS (Add, Edit, Delete, Upload Custom Photos) -->
+          <div id="parent-tab-words" class="parent-panel">
+            <div class="parent-section-header">
+              <div>
+                <h3 class="parent-h3" style="margin:0">📚 Manage Flashcards &amp; Photos</h3>
+                <p class="setting-hint" style="margin:2px 0 0">Add family names, edit words, remove cards, or upload your own real family photos!</p>
+              </div>
+              <button id="btn-open-add-word" class="btn-small-primary" type="button">+ Add Word</button>
+            </div>
+            <div class="parent-row">
+              <label for="words-category-filter" class="parent-label" style="margin:0">Category:</label>
+              <select id="words-category-filter" class="parent-select"></select>
+              <button id="btn-restore-default-words" class="btn-small-secondary" type="button" style="margin-left:auto" title="Restore any deleted or edited built-in words">↺ Restore Defaults</button>
+            </div>
+            <div id="manage-words-list" class="manage-words-list"></div>
+          </div>
+
+          <!-- TAB 3: VOICE STUDIO -->
+          <div id="parent-tab-voices" class="parent-panel">
+            <div class="voice-info-banner">
+              <strong>🎙️ Record your family's voice!</strong>
+              <p>Hearing Mama, Baba, Dadu, or Nani say the words makes learning magical — and works even if your device doesn't have a built-in Bengali voice. Tap <strong>Start Recording</strong>, say the word clearly, then tap <strong>Stop &amp; Save</strong>.</p>
+              <div id="voice-summary-bar" class="voice-summary-bar">Loading voice summary...</div>
+            </div>
+
+            <!-- Live Recording Status Banner -->
+            <div id="voice-recording-banner" class="recording-live-banner" role="status" aria-live="assertive" hidden>
+              <div class="recording-live-banner__left">
+                <span class="rec-dot" aria-hidden="true"></span>
+                <div class="rec-waves" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span>
+                </div>
+                <div>
+                  <div class="recording-live-banner__title">
+                    RECORDING NOW • <span id="rec-timer">0:00</span>
+                  </div>
+                  <div id="rec-word-label" class="recording-live-banner__word">Say the word clearly into your mic...</div>
+                </div>
+              </div>
+              <div class="recording-live-banner__actions">
+                <button id="btn-banner-stop-rec" class="btn-stop-save" type="button">⏹ Stop &amp; Save</button>
+                <button id="btn-banner-cancel-rec" class="btn-cancel-rec" type="button">Cancel</button>
+              </div>
+            </div>
+
+            <div class="parent-row">
+              <label for="voice-category-filter" class="parent-label" style="margin:0">Category:</label>
+              <select id="voice-category-filter" class="parent-select"></select>
+              <label for="voice-status-filter" class="parent-label" style="margin:0">Voice Status:</label>
+              <select id="voice-status-filter" class="parent-select">
+                <option value="all">All Words</option>
+                <option value="recorded">✅ Recorded Only</option>
+                <option value="unrecorded">🔇 Not Recorded Yet</option>
+              </select>
+              <span id="voice-studio-status" class="voice-studio-status" aria-live="polite"></span>
+            </div>
+            <div id="voice-studio-list" class="voice-studio-list"></div>
+          </div>
+
+          <!-- TAB 4: SETTINGS & BACKUP -->
+          <div id="parent-tab-settings" class="parent-panel">
+            <div class="settings-list">
+              <label class="setting-toggle">
+                <input id="setting-autoplay" type="checkbox">
+                <span><strong>Auto-speak Bengali word</strong> when a new card opens</span>
+              </label>
+              <label class="setting-toggle">
+                <input id="setting-sfx" type="checkbox">
+                <span><strong>Playful sound effects</strong> (chimes, pops, celebration fanfare)</span>
+              </label>
+              <label class="setting-toggle">
+                <input id="setting-parent-labels" type="checkbox">
+                <span><strong>Show parent text helper</strong> (Bengali script, phonetic guide &amp; cultural tip) on flashcards</span>
+              </label>
+              <div class="setting-group">
+                <label for="setting-tts-voice" class="parent-label">Bengali Speech Voice (when no custom recording is saved):</label>
+                <select id="setting-tts-voice" class="parent-select"></select>
+                <p id="tts-voice-status" class="setting-hint"></p>
+              </div>
+            </div>
+
+            <hr class="parent-divider">
+            <h3 class="parent-h3">Backup &amp; Restore Progress</h3>
+            <div class="backup-actions">
+              <button id="btn-export-data" class="btn-small-secondary" type="button">⬇️ Export Progress (JSON)</button>
+              <label class="btn-small-secondary file-btn">
+                ⬆️ Import Progress
+                <input id="input-import-data" type="file" accept="application/json" hidden>
+              </label>
+            </div>
+            <p id="backup-status" class="setting-hint"></p>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- DIALOG: ADD / EDIT WORD + CUSTOM PHOTO UPLOAD -->
+    <dialog id="dialog-word-editor" class="modal modal--editor" aria-labelledby="word-editor-title">
+      <form id="form-word-editor" class="editor-form" method="dialog">
+        <header class="parent-modal__header">
+          <h2 id="word-editor-title">Add New Word</h2>
+          <button id="btn-close-word-editor" class="btn-close" type="button" aria-label="Cancel">✕</button>
+        </header>
+
+        <div class="editor-body">
+          <input type="hidden" id="word-editor-id">
+
+          <div class="field-group">
+            <label for="word-editor-category" class="parent-label">Category</label>
+            <select id="word-editor-category" class="parent-select" style="width:100%"></select>
+          </div>
+
+          <div class="word-editor-grid">
+            <div class="field-group">
+              <label for="word-editor-english" class="parent-label">English Meaning *</label>
+              <input id="word-editor-english" class="parent-input" type="text" maxlength="40" placeholder="e.g. Auntie (Khala)" required>
+            </div>
+            <div class="field-group">
+              <label for="word-editor-phonetic" class="parent-label">Phonetic Pronunciation *</label>
+              <input id="word-editor-phonetic" class="parent-input" type="text" maxlength="40" placeholder="e.g. Kha-la" required>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="word-editor-bengali" class="parent-label">Bengali Script (optional)</label>
+            <input id="word-editor-bengali" class="parent-input" type="text" maxlength="40" placeholder="e.g. খালা (leave blank to use phonetic)" lang="bn">
+          </div>
+
+          <div class="field-group">
+            <label for="word-editor-tip" class="parent-label">Parent Note / Trip Tip (optional)</label>
+            <input id="word-editor-tip" class="parent-input" type="text" maxlength="120" placeholder="e.g. Mom's sister in Dhaka!">
+          </div>
+
+          <div class="field-group">
+            <span class="parent-label">Card Picture — Upload Custom Photo or Pick an Icon</span>
+            <div class="photo-upload-box">
+              <div id="word-editor-preview" class="photo-preview-frame"></div>
+              <div class="photo-upload-controls">
+                <label class="btn-small-primary file-btn">
+                  📷 Upload Photo
+                  <input id="input-word-photo" type="file" accept="image/*" hidden>
+                </label>
+                <button id="btn-remove-word-photo" class="btn-small-danger" type="button" hidden>🗑️ Remove Photo</button>
+                <p id="word-photo-status" class="setting-hint" style="margin:4px 0 0">Upload a real family photo (JPG/PNG) or pick an illustration below.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <span class="parent-label">Fallback Illustration Icon</span>
+            <div id="word-editor-icon-picker" class="word-icon-picker"></div>
+          </div>
+        </div>
+
+        <footer class="editor-footer">
+          <button id="btn-cancel-word-editor" class="btn-small-secondary" type="button">Cancel</button>
+          <button id="btn-save-word" class="btn-small-primary" type="submit">Save Word</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <!-- DIALOG: ADD / EDIT PROFILE -->
+    <dialog id="dialog-profile-editor" class="modal modal--editor" aria-labelledby="profile-editor-title">
+      <form id="form-profile-editor" class="editor-form" method="dialog">
+        <header class="parent-modal__header">
+          <h2 id="profile-editor-title">Add Child Profile</h2>
+          <button id="btn-close-editor" class="btn-close" type="button" aria-label="Cancel">✕</button>
+        </header>
+
+        <div class="editor-body">
+          <input type="hidden" id="editor-profile-id">
+          <div class="field-group">
+            <label for="editor-profile-name" class="parent-label">Child's Name</label>
+            <input id="editor-profile-name" class="parent-input" type="text" maxlength="20" placeholder="e.g. Ayaan, Zara, Maya..." required>
+          </div>
+
+          <div class="field-group">
+            <span class="parent-label">Choose a Picture (so they can recognize their profile!)</span>
+            <div id="editor-avatar-picker" class="avatar-picker-grid"></div>
+          </div>
+
+          <div class="field-group">
+            <span class="parent-label">Favorite Color</span>
+            <div id="editor-color-picker" class="color-picker-row"></div>
+          </div>
+        </div>
+
+        <footer class="editor-footer">
+          <button id="btn-cancel-editor" class="btn-small-secondary" type="button">Cancel</button>
+          <button id="btn-save-profile" class="btn-small-primary" type="submit">Save Profile</button>
+        </footer>
+      </form>
+    </dialog>
+  </div>
+
+  <!-- Modular classic scripts so app works both on localhost AND directly via file:// -->
+  <script src="js/illustrations.js"></script>
+  <script src="js/stickers.js"></script>
+  <script src="js/vocabulary.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
